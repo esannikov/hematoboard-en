@@ -315,33 +315,22 @@ def main():
         t = re.sub(r"\(n, a, b, c\) => \{[^\n]*?\};", EN_PLURAL + ";", t)
         (js_parts if f.suffix == '.js' else css_parts).append(f'/* {f.name} */\n' + t)
 
-    js_parts.append('''/* en notice & case selector polish */
-(() => {
-  const put = () => {
-    const strip = document.querySelector('.hb-case-strip');
-    if (strip && !strip.parentElement.querySelector('.hb-en-notice')) {
-      const p = document.createElement('p');
-      p.className = 'hb-en-notice';
-      p.textContent = 'Unofficial English translation of the Ukrainian HematoBoard projection. Not reviewed by a clinician; candidate reasoning for review, not a diagnosis.';
-      strip.insertAdjacentElement('afterend', p);
-    }
-  };
-  new MutationObserver(() => setTimeout(put, 16)).observe(document.documentElement, { childList: true, subtree: true });
-  setTimeout(put, 200);
-})();''')
+    js_parts.append('/* timesets_en.js */\n' + (TR / 'timesets_en.js').read_text(encoding='utf-8'))
+    css_parts.append('/* timesets_en.css */\n' + (TR / 'timesets_en.css').read_text(encoding='utf-8'))
 
     css_parts.append('''/* en layout & typography polish */
-.hb-en-notice {
-  margin: 4px 0 12px;
-  font-size: .78rem;
-  line-height: 1.4;
-  color: var(--hb-on-surface-variant, #5f5a66);
+/* Hide redundant top status & disclaimer lines beneath the case strip */
+html body .hb-app .hb-canvas > .hb-run-id {
+  display: none !important;
 }
 html body .hb-app .hb-case-strip .hb-case-source-mode {
   font-size: .78rem;
   line-height: 1.35;
   padding: 2px 0 0 !important;
   opacity: .9;
+}
+html.hbts-on .hb-time-workspace {
+  display: none !important;
 }
 @media (min-width: 761px) {
   html body .hb-app .hb-graph-scope {
