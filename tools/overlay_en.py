@@ -33,6 +33,7 @@ SUBS = {
   ("Записів цього типу немає.", "No records of this type."),
   ("<h2>Хронологія</h2>", "<h2>Chronology</h2>"),
   ('aria-label="Подання історії"', 'aria-label="History view"'),
+  ("let curMode = 'journey';", "let curMode = 'calendar';"),
   ('aria-pressed="true">Хронологія</button>', 'aria-pressed="true">Chronology</button>'),
   ('aria-pressed="false">Календар</button>', 'aria-pressed="false">TimeSets</button>'),
   ("function openRecord(id, date) {\n    (curMode = 'calendar'); sync();",

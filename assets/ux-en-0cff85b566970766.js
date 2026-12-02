@@ -51,7 +51,15 @@
   window.HBUX = {
     loadCase,
     shortCitation,
-    caseId: () => (new URLSearchParams(location.search).get('case') || '').toLowerCase(),
+    caseId: () => {
+      const q = (new URLSearchParams(location.search).get('case') || '').trim().toLowerCase();
+      if (/^case\d{3,}(?:-v\d+)?$/.test(q)) return q;
+      const h1 = (document.querySelector('.hb-case-strip h1')?.textContent || '').trim().toLowerCase();
+      if (/^case\d{3,}(?:-v\d+)?$/.test(h1)) return h1;
+      const sel = (document.querySelector('.hb-case-selector input')?.value || '').trim().toLowerCase();
+      if (/^case\d{3,}(?:-v\d+)?$/.test(sel)) return sel;
+      return '';
+    },
     view: () => new URLSearchParams(location.search).get('view'),
     esc: s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
     plural: (n, one, few, many) => n + ' ' + (n === 1 ? one : many),
@@ -115,9 +123,9 @@
     let filter = 'all';
 
   const params = () => new URLSearchParams(location.search);
-  const caseId = () => (params().get('case') || '').toLowerCase();
+  const caseId = () => window.HBUX.caseId();
   const isTimeline = () => params().get('view') === 'timeline';
-  let curMode = 'journey';
+  let curMode = 'calendar';
   const mode = () => curMode;
 
   const load = id => { const d = window.HBUX.loadCase(id); return d ? d.clinical_history || null : null; };
@@ -316,7 +324,7 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const plural = (n, one, few, many) => n + ' ' + (n === 1 ? one : many);
   const P = () => new URLSearchParams(location.search);
-  const caseId = () => (P().get('case') || '').toLowerCase();
+  const caseId = () => window.HBUX.caseId();
   const view = () => P().get('view');
   const load = id => window.HBUX.loadCase(id);
 
@@ -648,7 +656,7 @@
   };
 
   const params = () => new URLSearchParams(location.search);
-  const currentCase = () => (params().get('case') || '').toLowerCase();
+  const currentCase = () => (window.HBUX?.caseId ? window.HBUX.caseId() : (params().get('case') || '').toLowerCase());
   const isTimeline = () => params().get('view') === 'timeline';
 
   function buildCaseModel(pkg) {

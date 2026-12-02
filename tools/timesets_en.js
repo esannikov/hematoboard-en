@@ -39,7 +39,7 @@
   };
 
   const params = () => new URLSearchParams(location.search);
-  const currentCase = () => (params().get('case') || '').toLowerCase();
+  const currentCase = () => (window.HBUX?.caseId ? window.HBUX.caseId() : (params().get('case') || '').toLowerCase());
   const isTimeline = () => params().get('view') === 'timeline';
 
   function buildCaseModel(pkg) {
