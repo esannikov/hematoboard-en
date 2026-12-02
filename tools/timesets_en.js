@@ -51,24 +51,22 @@
     const findsByEv = {};
     for (const f of h.findings || []) (findsByEv[f.event_id] ||= []).push(f);
 
-    // Map source_fact_ids -> linked hypotheses
+    // Map source_fact_ids & object_ids -> linked hypotheses (from projection.candidate.relations)
     const hypMap = new Map((pkg.projection?.candidate?.hypotheses || []).map(x => [x.id, x]));
     const factToHyps = {};
-    const addLink = (fid, hid, rel) => {
-      if (!fid || !hid) return;
-      const list = (factToHyps[fid] ||= []);
+    const objToHyps = {};
+    const normRel = d => d === 'support' || d === 'supports' ? 'supports' : (d === 'refute' || d === 'contradicts' ? 'contradicts' : 'neutral');
+    const pushLink = (map, key, hid, rel) => {
+      if (!key || !hid) return;
+      const list = (map[key] ||= []);
       if (!list.some(x => x.id === hid && x.rel === rel)) list.push({ id: hid, rel });
     };
-    for (const hyp of pkg.projection?.candidate?.hypotheses || []) {
-      for (const a of hyp.supporting_arguments || []) {
-        for (const fid of a.source_fact_ids || []) addLink(fid, hyp.id, 'supports');
-      }
-      for (const a of hyp.refuting_arguments || []) {
-        for (const fid of a.source_fact_ids || []) addLink(fid, hyp.id, 'contradicts');
-      }
-      for (const a of hyp.neutral_arguments || []) {
-        for (const fid of a.source_fact_ids || []) addLink(fid, hyp.id, 'neutral');
-      }
+    for (const rel of pkg.projection?.candidate?.relations || []) {
+      const hid = rel.hypothesis_id;
+      const dir = normRel(rel.direction);
+      const sr = rel.source_ref || {};
+      if (sr.object_id) pushLink(objToHyps, sr.object_id, hid, dir);
+      for (const fid of sr.source_fact_ids || []) pushLink(factToHyps, fid, hid, dir);
     }
 
     const events = (h.events || []).map(e => {
@@ -82,11 +80,15 @@
       const pages = [...new Set([...obs.map(o => o.page), ...finds.map(f => f.page), ...(e.pages || [])].filter(Boolean))].sort((a, b) => Number(a) - Number(b));
 
       const linkedMap = new Map();
+      const addHyp = lk => {
+        const hy = hypMap.get(lk.id);
+        if (hy) linkedMap.set(lk.id + '|' + lk.rel, { id: hy.id, label: hy.short_label || hy.label, rel: lk.rel });
+      };
+      for (const oid of [e.id, ...obs.map(o => o.id), ...finds.map(f => f.id)]) {
+        for (const lk of objToHyps[oid] || []) addHyp(lk);
+      }
       for (const fid of [...(e.source_fact_ids || []), ...obs.flatMap(o => o.source_fact_ids || []), ...finds.flatMap(f => f.source_fact_ids || [])]) {
-        for (const lk of factToHyps[fid] || []) {
-          const hy = hypMap.get(lk.id);
-          if (hy) linkedMap.set(lk.id + '|' + lk.rel, { id: hy.id, label: hy.short_label || hy.label, rel: lk.rel });
-        }
+        for (const lk of factToHyps[fid] || []) addHyp(lk);
       }
 
       return {
@@ -308,7 +310,11 @@
     dlg.setAttribute('closedby', 'any');
     dlg.setAttribute('aria-labelledby', 'hbts-drawer-title');
     dlg.addEventListener('click', ev => {
-      if (ev.target === dlg) dlg.close();
+      if (ev.target !== dlg) return;
+      const r = dlg.getBoundingClientRect();
+      if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) {
+        dlg.close();
+      }
     });
     dlg.addEventListener('close', () => {
       // Keep selection subtle when drawer closes
@@ -723,7 +729,9 @@
       root.id = 'hb-timesets';
       root.className = 'hbts-root';
     }
-    if (root.nextElementSibling !== ws) ws.parentNode.insertBefore(root, ws);
+    if (root.parentNode !== ws.parentNode) {
+      ws.parentNode.insertBefore(root, ws.nextSibling);
+    }
     if (!journeyActive && root.dataset.rendered !== cid) {
       renderTimeSets(root, state.model);
       root.dataset.rendered = cid;
@@ -744,7 +752,8 @@
 
   let q = false;
   const schedule = () => { if (q) return; q = true; setTimeout(() => { q = false; sync(); }, 20); };
-  new MutationObserver(schedule).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(schedule).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(schedule).observe(document.documentElement, { subtree: true, childList: true });
   for (const fn of ['pushState', 'replaceState']) {
     const o = history[fn];
     history[fn] = function () { const r = o.apply(this, arguments); schedule(); return r; };
