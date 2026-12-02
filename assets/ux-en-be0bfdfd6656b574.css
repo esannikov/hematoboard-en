@@ -417,18 +417,34 @@ html body .hb-app .hb-hypothesis-evidence-visible .hb-item-neutral .hb-arg + .hb
 }
 
 
-/* 23. Evidence layout: «За» in the left column, «Проти» + «Нейтрально» stacked on the right,
-       «Що перевірити / Обмеження» full width below. Replaces the margin-based placement of 11c/14. */
+/* 23. Evidence layout: balanced rows without awkward whitespace when "Проти" is empty.
+       - Refuting data present: «За» + «Проти» side-by-side (equal height), «Нейтрально» full width below.
+       - Refuting data empty + neutral present: «За» + «Нейтрально» side-by-side (equal height), compact dashed «Проти» strip below.
+       - Refuting data empty + no neutral: «За» full width, compact dashed «Проти» strip below.
+       «Що перевірити / Обмеження» always spans full width at the bottom. */
 @media (min-width: 761px) {
   html body .hb-app #hypothesis-evidence[open]::details-content {
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr auto;
-    gap: 12px; align-items: start; padding: 4px 0 20px;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto auto;
+    gap: 12px; align-items: stretch; padding: 4px 0 20px;
   }
   html body .hb-app #hypothesis-evidence .hb-item-evidence { display: contents !important; }
-  html body .hb-app #hypothesis-evidence .hb-item-evidence__support { grid-column: 1; grid-row: 1 / span 2; }
+  html body .hb-app #hypothesis-evidence .hb-item-evidence__support { grid-column: 1; grid-row: 1; }
   html body .hb-app #hypothesis-evidence .hb-item-evidence__refute { grid-column: 2; grid-row: 1; }
-  html body .hb-app #hypothesis-evidence .hb-item-neutral { grid-column: 2; grid-row: 2; width: auto !important; margin: 0 !important; }
+  html body .hb-app #hypothesis-evidence .hb-item-neutral { grid-column: 1 / -1; grid-row: 2; width: auto !important; margin: 0 !important; }
   html body .hb-app #hypothesis-evidence .hb-item-limits { grid-column: 1 / -1; grid-row: 3; margin: 0 !important; }
+
+  /* Empty "Against" with Neutral present: pair For + Neutral cleanly side-by-side; move empty Against to a compact full-width strip */
+  html body .hb-app #hypothesis-evidence[open]:has(.hb-item-evidence__refute[data-empty="true"]):has(.hb-item-neutral) .hb-item-neutral {
+    grid-column: 2; grid-row: 1;
+  }
+  html body .hb-app #hypothesis-evidence[open]:has(.hb-item-evidence__refute[data-empty="true"]):not(:has(.hb-item-neutral)) .hb-item-evidence__support {
+    grid-column: 1 / -1; grid-row: 1;
+  }
+  html body .hb-app #hypothesis-evidence[open] .hb-item-evidence__refute[data-empty="true"] {
+    grid-column: 1 / -1; grid-row: 2;
+    flex-direction: row !important; align-items: center !important; flex-wrap: wrap;
+    gap: 6px 12px !important; padding: 10px 16px !important;
+  }
 }
 /* limits: headings and lists start at the top of each column */
 html body .hb-app .hb-hypothesis-evidence-visible .hb-item-limits > div { display: block !important; align-self: start !important; }
@@ -724,4 +740,45 @@ html body .hb-app .hb-evidence-graph__desktop :is(
   .hb-evidence-graph__fact-label, .hb-evidence-graph__fact-meta, .hb-evidence-graph__fact-relations,
   .hb-graph-premium__node-info, .hb-evidence-graph__hypothesis-label, .hb-graph-premium__column) { transform: scaleX(-1); }
 
-.hb-en-notice{margin:6px 0 0;font-size:.78rem;line-height:1.35;color:var(--hb-on-surface-variant,#5f5a66)}
+/* 25. Vertically center hypothesis labels inside graph nodes (fixes upward offset when <small> rank subtitle is absent) */
+html body .hb-app .hb-evidence-graph__hypotheses button {
+  grid-template-rows: auto !important;
+  align-content: center !important;
+  align-items: center !important;
+  padding-block: 14px !important;
+}
+
+/* en layout & typography polish */
+.hb-en-notice {
+  margin: 4px 0 12px;
+  font-size: .78rem;
+  line-height: 1.4;
+  color: var(--hb-on-surface-variant, #5f5a66);
+}
+html body .hb-app .hb-case-strip .hb-case-source-mode {
+  font-size: .78rem;
+  line-height: 1.35;
+  padding: 2px 0 0 !important;
+  opacity: .9;
+}
+@media (min-width: 761px) {
+  html body .hb-app .hb-graph-scope {
+    flex-wrap: nowrap !important;
+    width: auto !important;
+    flex-shrink: 0 !important;
+  }
+  html body .hb-app .hb-graph-scope > .MuiButton-root {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+  }
+}
+html body .hb-app .hbs-cite .hbs-short {
+  line-height: 1.35;
+  font-weight: 600;
+}
+.hb-case-opt-sub {
+  margin-left: 8px;
+  font-size: .75rem;
+  color: var(--hb-on-surface-variant, #5f5a66);
+  font-weight: 400;
+}

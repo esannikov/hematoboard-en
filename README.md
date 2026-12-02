@@ -12,7 +12,10 @@ English translation of the public HematoBoard v2 clinician dashboard (v0.2.9.50)
 
 ## Rebuild
 
-`tools/build_en.py` takes the Ukrainian `ui/dist-public` and the `scripts/premium-ux` overlay, applies the dictionary
-(`tools/registry.json` ids + `tools/translations.txt` + `tools/extra.json`) to case packages, the renderer and the overlay,
-and writes a static site. `tools/crawl_en.py` opens every view with details expanded and reports any remaining Cyrillic text.
-Paths at the top of `build_en.py` need adjusting for your machine.
+`tools/build_en.py` reads the sibling `../hematoboard-v2/ui/dist-public` and `../hematoboard-v2/scripts/premium-ux` overlay, applies the dictionary (`tools/registry.json` + `tools/translations.txt` + `tools/extra.json`) and clinical English polish rules to case packages, the renderer, and the overlay, and writes the static site directly to the repository root (preserving `.git`, `tools/`, and `README.md`):
+
+```sh
+python3 tools/build_en.py
+```
+
+`tools/crawl_en.py` opens every view with details expanded and reports any remaining Cyrillic text or console errors.

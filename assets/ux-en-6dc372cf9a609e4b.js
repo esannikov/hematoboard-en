@@ -109,8 +109,8 @@
   };
   const kindOf = k => KIND[k] || { label: 'Other', cls: 'other' };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const dmy = d => d ? d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4) : '';
-  const dm = d => d ? d.slice(8, 10) + '.' + d.slice(5, 7) : '';
+  const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']; const dmy = d => d ? Number(d.slice(8, 10)) + ' ' + MON[Number(d.slice(5, 7)) - 1] + ' ' + d.slice(0, 4) : '';
+  const dm = d => d ? Number(d.slice(8, 10)) + ' ' + MON[Number(d.slice(5, 7)) - 1] : '';
   const plural = (n, one, few, many) => n + ' ' + (n === 1 ? one : many);
     let filter = 'all';
 
@@ -130,7 +130,7 @@
       const adm = (e.administrative_dates || []).map(a => a.date).filter(Boolean).sort()[0] || null;
       const fs = findings[e.id] || [];
       let snippet = '';
-      const f = fs.find(x => x.finding_type_label === 'clinical description') || fs[0];
+      const cleanSnip = txt => { const lit = (e.literal || '').trim(); let s = String(txt || ''); if (lit && s.startsWith(lit)) s = s.slice(lit.length).replace(/^[\s:.–—-]+/, ''); return s; }; const f = fs.find(x => x.finding_type_label === 'clinical description' && /^[A-Z0-9]/.test(cleanSnip(x.text))) || fs.find(x => x.finding_type_label === 'clinical description') || fs[0];
       if (f && f.text) {
         snippet = f.text;
         const lit = (e.literal || '').trim();
@@ -273,7 +273,7 @@
 /* 40-naming.js */
 // HB UX FIX: naming — «Перебіг» (що і коли) vs «Дані й джерела» (цифри й документи)
 (() => {
-  const RAIL = { 'Timeline': 'Course', 'History': 'Data & sources' };
+  const RAIL = { 'Timeline': 'Course', 'History': 'Data' };
   const MOBILE = { 'Timeline': 'Course', 'History': 'Data' };
   const HEAD = { 'History': 'Data & sources', 'Medical history': 'Calendar' };
   const swapText = (el, map) => {
@@ -313,7 +313,7 @@
 // HB UX FIX: «Джерельні опори» — положення джерел, на які спирається кандидатне міркування
 (() => {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const plural = (n, a, b, c) => { const m = n % 10, h = n % 100; return n + ' ' + (m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 12 || h > 14) ? b : c); };
+  const plural = (n, one, few, many) => n + ' ' + (n === 1 ? one : many);
   const P = () => new URLSearchParams(location.search);
   const caseId = () => (P().get('case') || '').toLowerCase();
   const view = () => P().get('view');
@@ -355,12 +355,12 @@
 
   function citeHTML(e) {
     return `<div class="hbs-cite"><span class="hbs-type hbs-type--${e.tCls}">${esc(e.tLabel)}</span>
-      <b class="hbs-short">${esc(e.short)}</b><span class="hbs-title" title="${esc(e.title)}">${esc(shortTitle(e.title))}</span>
+      <b class="hbs-short" title="${esc(e.title)}">${esc(e.title)}${e.year && !String(e.title || '').includes(String(e.year)) ? ', ' + esc(e.year) : ''}</b>
       ${e.url ? `<a class="hbs-link" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">${e.pmid ? 'PMID ' + esc(e.pmid) : 'Source'}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3H3v10h10v-3M9 3h4v4M13 3L7 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>` : ''}</div>`;
   }
   function thesisHTML(e) {
     return `<li class="hbs-thesis" id="hbs-${esc(e.id)}"><p>${esc(e.thesis)}</p>${citeHTML(e)}
-      ${e.applicability ? `<details class="hbs-why"><summary>Why it applies to the case</summary><p>${esc(e.applicability)}</p></details>` : ''}</li>`;
+      ${e.applicability ? `<details class="hbs-why"><summary>Relevance to this case</summary><p>${esc(e.applicability)}</p></details>` : ''}</li>`;
   }
 
   let filter = 'all';
@@ -398,11 +398,11 @@
     }).join('');
 
     root.innerHTML = `<header class="hbj-head">
-        <div><h2>Source supports</h2>
+        <div><h2>Supporting literature</h2>
         <p>${plural(m.matrix.length, 'discriminating question', 'discriminating questions', 'discriminating questions')} · ${plural(m.ev.size, 'statement', 'statements', 'statements')} from ${plural(m.pubs, 'publication', 'publications', 'publications')}</p></div>
         <div class="hbj-switch" role="group" aria-label="Reasoning view">
           <button type="button" data-smode="article" aria-pressed="false">Analysis</button>
-          <button type="button" data-smode="supports" aria-pressed="true">Source supports</button>
+          <button type="button" data-smode="supports" aria-pressed="true">Supporting literature</button>
         </div>
       </header>
       <p class="hbs-rule">A guideline defines a rule or action. Only the patient's data confirm whether a feature is present — so they stand side by side, not merged.</p>
@@ -418,7 +418,7 @@
     if (!art) return;
     if (!sw) {
       sw = document.createElement('div'); sw.id = 'hbs-article-switch'; sw.className = 'hbs-article-switch';
-      sw.innerHTML = `<div class="hbj-switch" role="group" aria-label="Reasoning view"><button type="button" data-smode="article" aria-pressed="true">Analysis</button><button type="button" data-smode="supports" aria-pressed="false">Source supports · ${m.ev.size}</button></div>`;
+      sw.innerHTML = `<div class="hbj-switch" role="group" aria-label="Reasoning view"><button type="button" data-smode="article" aria-pressed="true">Analysis</button><button type="button" data-smode="supports" aria-pressed="false">Supporting literature · ${m.ev.size}</button></div>`;
       sw.addEventListener('click', onClick);
     }
     const header = art.querySelector('.hb-reasoning-article__header');
@@ -450,7 +450,7 @@
     if (!box) { box = document.createElement('div'); box.className = 'hbs-onhyp'; }
     box.dataset.h = hid;
     const pubs = [...new Map(evs.map(e => [e.title, e])).values()];
-    box.innerHTML = `<span class="hbs-onhyp__label">Source supports</span>
+    box.innerHTML = `<span class="hbs-onhyp__label">Supporting literature</span>
       <span class="hbs-onhyp__list">${pubs.slice(0, 3).map(e => `<span class="hbs-onhyp__item"><span class="hbs-type hbs-type--${e.tCls}">${esc(e.tLabel)}</span> <span title="${esc(e.title)}">${esc(e.short)}</span></span>`).join('')}${pubs.length > 3 ? `<span class="hbs-onhyp__item hbs-onhyp__more">and ${plural(pubs.length - 3, 'more source', 'more sources', 'more sources')}</span>` : ''}</span>
       <button type="button" class="hbs-onhyp__go" data-goto-supports="${esc(hid)}">${plural(evs.length, 'statement', 'statements', 'statements')}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
     const anchor = card.querySelector('.hb-v1-leading__headline');
@@ -464,7 +464,7 @@
       if (!n && !nEv) return;
       const b = document.createElement('button'); b.type = 'button'; b.className = 'hbs-onstep';
       if (n) b.dataset.gotoSupports = wid;
-      b.textContent = 'Source supports · ' + plural(nEv || n, 'statement', 'statements', 'statements');
+      b.textContent = 'Supporting literature · ' + plural(nEv || n, 'statement', 'statements', 'statements');
       if (!n) b.disabled = true;
       a.appendChild(b);
     });
@@ -605,15 +605,16 @@
   fix();
 })();
 
-/* en notice */
+/* en notice & case selector polish */
 (() => {
   const put = () => {
     const strip = document.querySelector('.hb-case-strip');
-    if (!strip || strip.parentElement.querySelector('.hb-en-notice')) return;
-    const p = document.createElement('p');
-    p.className = 'hb-en-notice';
-    p.textContent = 'Unofficial English translation of the Ukrainian HematoBoard projection. Not reviewed by a clinician; candidate reasoning for review, not a diagnosis.';
-    strip.insertAdjacentElement('afterend', p);
+    if (strip && !strip.parentElement.querySelector('.hb-en-notice')) {
+      const p = document.createElement('p');
+      p.className = 'hb-en-notice';
+      p.textContent = 'Unofficial English translation of the Ukrainian HematoBoard projection. Not reviewed by a clinician; candidate reasoning for review, not a diagnosis.';
+      strip.insertAdjacentElement('afterend', p);
+    }
   };
   new MutationObserver(() => setTimeout(put, 16)).observe(document.documentElement, { childList: true, subtree: true });
   setTimeout(put, 200);
