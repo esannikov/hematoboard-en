@@ -305,6 +305,8 @@ def main():
     # overlay
     js_parts, css_parts = [], []
     for f in sorted(UX.iterdir()):
+        if f.name in ('35-timesets.js', '45-timesets.css'):
+            continue
         t = f.read_text(encoding='utf-8')
         for a, b in SUBS.get(f.name, []):
             assert a in t, (f.name, a)
@@ -460,6 +462,8 @@ html body .hb-app .hbs-cite .hbs-short {
     for c in CASES:
         cat[f'{c}/public-dashboard.v1.json'] = base64.b64encode((OUT / c / 'public-dashboard.v1.json').read_bytes()).decode()
     (OUT / 'file-catalog.js').write_text('window.hbFileCatalog=' + json.dumps(cat) + ';\n', encoding='utf-8')
+    if (SRC / 'VERSION').exists():
+        (OUT / 'VERSION').write_text((SRC / 'VERSION').read_text(encoding='utf-8'), encoding='utf-8')
     (OUT / '.nojekyll').write_text('')
 
     print('Build OK | renderer untranslated:', len(miss_r), '| data untranslated:', len(miss_d), '| ux untranslated:', len(miss_ux))

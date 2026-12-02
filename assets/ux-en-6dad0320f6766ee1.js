@@ -284,7 +284,7 @@
 (() => {
   const RAIL = { 'Timeline': 'Course', 'History': 'Data' };
   const MOBILE = { 'Timeline': 'Course', 'History': 'Data' };
-  const HEAD = { 'History': 'Data & sources', 'Medical history': 'Calendar' };
+  const HEAD = { 'History': 'Data & sources', 'Medical history': 'TimeSets' };
   const swapText = (el, map) => {
     for (const n of el.childNodes) if (n.nodeType === 3) { const t = n.nodeValue.trim(); if (map[t]) n.nodeValue = n.nodeValue.replace(t, map[t]); }
   };

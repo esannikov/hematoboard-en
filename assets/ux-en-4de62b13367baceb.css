@@ -23,23 +23,10 @@ html body .hb-app .hb-case-count:hover:not(:disabled) {
   text-decoration: none; box-shadow: inset 0 0 0 1px var(--hb-primary, #6750a4);
 }
 
-/* 3. Physician decision status: directly under the case strip on every view.
-      Amber only while no decision is recorded (data-pending, set by 40-naming.js). */
+/* 3. Canonical v1.0.0: hide the top decision-status banner line above the main content */
 html body .hb-app .hb-canvas:has(> .hb-case-strip) { display: flex; flex-direction: column; }
 html body .hb-app .hb-canvas:has(> .hb-case-strip) > .hb-case-strip { order: -2; }
-html body .hb-app .hb-canvas:has(> .hb-case-strip) > .hb-run-id.MuiTypography-root {
-  order: -1; align-self: flex-start;
-  margin: 0 0 16px !important; padding: 6px 12px 6px 30px;
-  font-size: 0.875rem; font-weight: 600; line-height: 1.4;
-  color: var(--hb-on-surface-variant, #49454f); background: var(--hb-surface-container, #f3edf7); border-radius: 999px;
-  position: relative;
-}
-html body .hb-app .hb-canvas:has(> .hb-case-strip) > .hb-run-id.MuiTypography-root::before {
-  content: ""; position: absolute; left: 12px; top: 50%; width: 8px; height: 8px;
-  margin-top: -4px; border-radius: 50%; background: var(--hb-primary, #6750a4);
-}
-html body .hb-app .hb-canvas > .hb-run-id[data-pending="true"].MuiTypography-root { color: #6b4a00; background: #fff4dc; box-shadow: inset 0 0 0 1px #f0d9a6; }
-html body .hb-app .hb-canvas > .hb-run-id[data-pending="true"].MuiTypography-root::before { background: #c98a00; }
+html body .hb-app .hb-canvas > .hb-run-id.MuiTypography-root { display: none !important; }
 
 /* 17. Case strip: one compact layout on every view */
 html body .hb-app .hb-case-strip.MuiPaper-root {
