@@ -608,11 +608,6 @@
     }).join('');
 
     const period = m.dated.length ? `${fmtFull(m.dated[0].effDate)} — ${fmtFull(m.dated[m.dated.length - 1].effDate)}` : '';
-    const scaleBtns = m.gap ? `
-      <div class="hbts-scale" role="group" aria-label="Time scale">
-        <button type="button" data-scale="adaptive" aria-pressed="${state.scaleMode === 'adaptive'}">Adaptive</button>
-        <button type="button" data-scale="linear" aria-pressed="${state.scaleMode === 'linear'}">Linear</button>
-      </div>` : '';
 
     const setPills = activeSets.map(s => {
       const cnt = m.dated.filter(e => e.kind === s.id).length;
@@ -636,11 +631,7 @@
           <p>${esc(period)}${period ? ' · ' : ''}${plural(m.dated.length, 'dated record', 'dated records')}${m.undated.length ? ` · ${m.undated.length} undated` : ''}</p>
         </div>
         <div class="hbts-controls">
-          ${scaleBtns}
-          <div class="hbj-switch" role="group" aria-label="History view">
-            <button type="button" data-ts-switch="journey" aria-pressed="false">Chronology</button>
-            <button type="button" data-ts-switch="calendar" aria-pressed="true">TimeSets</button>
-          </div>
+          ${window.HBUX?.timelineSwitchHTML ? window.HBUX.timelineSwitchHTML('timesets') : ''}
         </div>
       </header>
       <div class="hbts-toolbar">
@@ -673,19 +664,13 @@
       <p class="hbts-foot-hint">Click any event on a ribbon or undated capsule to open measurements, findings, and linked hypotheses in a side panel.</p>`;
 
     // Bind interactions
-    root.querySelectorAll('[data-scale]').forEach(b => b.addEventListener('click', () => {
-      state.scaleMode = b.dataset.scale;
-      renderTimeSets(root, m);
-      updateMapHighlight();
-    }));
     root.querySelectorAll('[data-set-filter]').forEach(el => el.addEventListener('click', () => {
       const k = el.dataset.setFilter;
       state.setFilter = state.setFilter === k ? null : k;
       updateMapHighlight();
     }));
-    root.querySelectorAll('[data-ts-switch="journey"]').forEach(b => b.addEventListener('click', () => {
-      const jBtn = document.querySelector('#hb-journey [data-mode="journey"]');
-      if (jBtn) jBtn.click();
+    root.querySelectorAll('[data-tl-mode]').forEach(b => b.addEventListener('click', () => {
+      window.HBUX?.setTimelineMode(b.dataset.tlMode);
     }));
     root.querySelectorAll('.hbts-ev').forEach(el => {
       el.addEventListener('mouseenter', () => { state.hoveredId = el.dataset.evId; updateGuide(state.hoveredId); });
@@ -721,8 +706,9 @@
     }
     if (!state.model) return;
 
-    const journeyActive = document.documentElement.classList.contains('hbj-on');
-    document.documentElement.classList.toggle('hbts-on', !journeyActive);
+    const activeMode = window.HBUX?.getTimelineMode ? window.HBUX.getTimelineMode() : 'timesets';
+    const tsActive = activeMode === 'timesets';
+    document.documentElement.classList.toggle('hbts-on', tsActive);
 
     if (!root) {
       root = document.createElement('section');
@@ -732,11 +718,13 @@
     if (root.parentNode !== ws.parentNode) {
       ws.parentNode.insertBefore(root, ws.nextSibling);
     }
-    if (!journeyActive && root.dataset.rendered !== cid) {
+    if (tsActive && root.dataset.rendered !== cid) {
       renderTimeSets(root, state.model);
       root.dataset.rendered = cid;
     }
   }
+
+  window.HBUX?.onTimelineMode(sync);
 
   // Expose drawer opener for Chronology "Record and source" button too!
   window.HBTimeSets = {
